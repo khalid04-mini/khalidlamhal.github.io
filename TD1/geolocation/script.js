@@ -15,7 +15,7 @@ let id;
 let target;
 let optionswatch;
 
-function success(pos) {
+function successWatch(pos) {
   const crd = pos.coords;
 
   if (target.latitude === crd.latitude && target.longitude === crd.longitude) {
@@ -24,7 +24,7 @@ function success(pos) {
   }
 }
 
-function error(err) {
+function errorWatch(err) {
   console.error(`ERROR(${err.code}): ${err.message}`);
 }
 
@@ -39,7 +39,7 @@ optionswatch = {
   maximumAge: 0,
 };
 
-id = navigator.geolocation.watchPosition(success, error, optionswatch);
+id = navigator.geolocation.watchPosition(successWatch, errorWatch, optionswatch);
 
 console.log(id)
 
@@ -69,10 +69,13 @@ navigator.geolocation.getCurrentPosition((position) => {
   console.log(speed)
 });
 // la date a partir du timestamp
+let date = new Date();
+navigator.geolocation.getCurrentPosition((position) => {
   console.log("############## date ######################");
-    const date = new Date();
-    console.log(date); // Full date and time
-    console.log(date.toLocaleDateString()); // 13/11/2026
+  date = new Date(position.timestamp);
+  console.log(date); // Full date and time
+  console.log(date.toLocaleDateString()); // 13/11/2026
+});
 // // use 2 methodes getcurrentposition and watchposition
 
 // getcurrentposition

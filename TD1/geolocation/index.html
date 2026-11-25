@@ -1,49 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GeoLocation</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoLocation</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    #map {
+      height: 400px;
+    }
+  </style>
 </head>
+
 <body>
-    <p id="text">Chargement de la position...</p>
+  <p id="text">Chargement de la position...</p>
 
-    <h3>watchPosition</h3>
-    <p id="watch">En attente de la position...</p>
+  <h3>watchPosition</h3>
+  <p id="watch">En attente de la position...</p>
 
-    <script src="./script.js"></script>
-    <script>
-        // watchPosition : met a jour l'affichage a chaque changement de position
-        navigator.geolocation.watchPosition(
-            (pos) => {
-                const c = pos.coords;
-                document.getElementById("watch").innerHTML =
-                    "Longitude : " + c.longitude + "<br>" +
-                    "Latitude : " + c.latitude + "<br>" +
-                    "Altitude : " + c.altitude + "<br>" +
-                    "Precision : " + c.accuracy + " m<br>" +
-                    "Vitesse : " + c.speed + "<br>" +
-                    "Date : " + new Date(pos.timestamp).toLocaleString();
-            },
-            (err) => {
-                document.getElementById("watch").textContent =
-                    "ERREUR(" + err.code + ") : " + err.message;
-            },
-            { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
-        );
-    </script>
-    <script>
-        // lit les variables de script.js et les affiche (rafraichi chaque seconde)
-        setInterval(() => {
-            document.getElementById("text").innerHTML =
-                "Longitude : " + lon + "<br>" +
-                "Latitude : " + lat + "<br>" +
-                "Altitude : " + altitude + "<br>" +
-                "Precision : " + precision + "<br>" +
-                "Vitesse : " + speed + "<br>" +
-                "Date : " + date.toLocaleString();
-        }, 1000);
-    </script>
+  <section>
+    <h2>Exercice 2 - Leaflet</h2>
+    <div id="map"></div>
+  </section>
+  <script src="./script.js"></script>
+  <script>
+    // watchPosition : met a jour l'affichage a chaque changement de position
+    navigator.geolocation.watchPosition(
+      (pos) => {
+        const c = pos.coords;
+        document.getElementById("watch").innerHTML =
+          "Longitude : " + c.longitude + "<br>" +
+          "Latitude : " + c.latitude + "<br>" +
+          "Altitude : " + c.altitude + "<br>" +
+          "Precision : " + c.accuracy + " m<br>" +
+          "Vitesse : " + c.speed + "<br>" +
+          "Date : " + new Date(pos.timestamp).toLocaleString();
+      },
+      (err) => {
+        document.getElementById("watch").textContent =
+          "ERREUR(" + err.code + ") : " + err.message;
+      }, {
+        enableHighAccuracy: true,
+        timeout: 20000,
+        maximumAge: 0
+      }
+    );
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    navigator.geolocation.getCurrentPosition(function (pos) {
 
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+
+      const map = L.map('map').setView([lat, lon], 13);
+
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      // Ma position
+      L.marker([lat, lon]).addTo(map)
+        .bindPopup("Ma position");
+
+      // Nice
+      L.marker([43.7009, 7.2684]).addTo(map)
+        .bindPopup("Nice");
+
+      // Triangle des Bermudes
+      const triangle = [
+        [25.7617, -80.1918],
+        [32.3078, -64.7505],
+        [18.4655, -66.1057]
+      ];
+
+      L.polygon(triangle, {
+        color: 'red'
+      }).addTo(map);
+
+    }, error, options);
+  </script>
 </body>
+
 </html>
