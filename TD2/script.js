@@ -28,17 +28,28 @@ function animate() {
   cube.rotation.x += 0.01;
   cube.rotation.y += 0.01;
 
+  if (duck) {
+    duck.rotation.y += 0.01;
+  }
+
+  const p = rain.geometry.attributes.position;
+
+  for (let i = 0; i < count; i++) {
+    let y = p.getY(i) - 0.05;
+    if (y < -10) y = 10;
+    p.setY(i, y);
+  }
+
+  p.needsUpdate = true;
+
   renderer.render(scene, camera);
 }
-
-renderer.setAnimationLoop(animate);
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
-
 
 const texture = new THREE.TextureLoader().load("./texture.gif");
 texture.colorSpace = THREE.SRGBColorSpace;
@@ -54,10 +65,6 @@ new GLTFLoader().load("./Duck.glb", (gltf) => {
 }, undefined, (err) => {
   console.error(err);
 });
-
-  if (duck) {
-    duck.rotation.y += 0.01;
-  }
 
   function onOrientation(event) {
   if (event.beta === null) return;
@@ -90,7 +97,6 @@ document.getElementById("start").addEventListener("click", async () => {
   window.addEventListener("devicemotion", onMotion);
 });
 
-
 scene.background = new THREE.Color(0x111122);
 scene.fog = new THREE.Fog(0x111122, 5, 15);
 
@@ -110,13 +116,4 @@ const rain = new THREE.Points(
 );
 scene.add(rain);
 
-
-  const p = rain.geometry.attributes.position;
-
-  for (let i = 0; i < count; i++) {
-    let y = p.getY(i) - 0.05;
-    if (y < -10) y = 10;
-    p.setY(i, y);
-  }
-
-  p.needsUpdate = true;
+renderer.setAnimationLoop(animate);
