@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <style>
         html, body { overflow: hidden; width: 100%; height: 100%; margin: 0; padding: 0; }
-        #renderCanvas { width: 100%; height: 100%; touch-action: none; }
+        #renderCanvas { width: 100%; height: 100%; touch-action: none; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
         #info { position: absolute; bottom: 10px; left: 10px; color: white; background-color: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; font-family: sans-serif; font-size: 14px; }
     </style>
     <script src="https://cdn.babylonjs.com/babylon.js"></script>
@@ -105,7 +105,7 @@
             });
 
             // Capture : toucher une créature
-            scene.onPointerDown = () => {
+            scene.onPointerDown = () => { try {
                 const pick = scene.pick(scene.pointerX, scene.pointerY);
                 let m = pick.hit ? pick.pickedMesh : null;
                 while (m && !(m.metadata && m.metadata.creature)) m = m.parent;
@@ -130,7 +130,7 @@
                         }
                     }
                 });
-            };
+            } catch (e) { infoDiv.textContent = 'Erreur: ' + e.message; } };
 
             // Sur iPhone, caméra + boussole doivent être lancées depuis un clic
             document.getElementById('startBtn').addEventListener('click', async () => {
@@ -146,6 +146,7 @@
                 setupOrientationListener();
             });
 
+            canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
             return scene;
         };
 
@@ -158,6 +159,9 @@
                     video.muted = true;
                     video.srcObject = stream;
                     video.play();
+                    // iOS peut mettre la vidéo en pause au toucher : on la relance
+                    video.addEventListener('pause', () => video.play());
+                    document.addEventListener('touchend', () => { if (video.paused) video.play(); });
                     
                     const background = new BABYLON.Layer("background", null, scene, true);
                     background.texture = new BABYLON.VideoTexture("video", video, scene, true);
