@@ -22,8 +22,11 @@
         const infoDiv = document.getElementById('info');
 
         // --- Paramètres de la scène ---
-        const distance = 10;
-        const cubeSize = 1;
+        const TOTAL = 5;                 // nombre de créatures à capturer
+        const creatures = [];
+        let score = 0;
+        let flashText = "", flashUntil = 0;
+        const flash = (txt, ms = 1200) => { flashText = txt; flashUntil = performance.now() + ms; };
         const smoothingFactor = 0.05;
 
         // Variables pour le lissage de l'orientation
@@ -35,26 +38,99 @@
             const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
             const camera = new BABYLON.FreeCamera("camera", new BABYLON.Vector3(0, 0, 0), scene);
             
-            // Placement fixe des cubes
-            const cubeNorth = BABYLON.MeshBuilder.CreateBox("Nord", { size: cubeSize }, scene);
-            cubeNorth.position = new BABYLON.Vector3(0, 0, distance);
-            cubeNorth.material = new BABYLON.StandardMaterial("matN", scene);
-            cubeNorth.material.emissiveColor = BABYLON.Color3.Red();
+            // --- Créatures à trouver (style Pokemon GO) ---
+            const palette = [
+                BABYLON.Color3.Red(), BABYLON.Color3.Green(), BABYLON.Color3.Blue(),
+                BABYLON.Color3.Yellow(), new BABYLON.Color3(1, 0.4, 0.8), new BABYLON.Color3(1, 0.6, 0)
+            ];
 
-            const cubeEast = BABYLON.MeshBuilder.CreateBox("Est", { size: cubeSize }, scene);
-            cubeEast.position = new BABYLON.Vector3(distance, 0, 0);
-            cubeEast.material = new BABYLON.StandardMaterial("matE", scene);
-            cubeEast.material.emissiveColor = BABYLON.Color3.Green();
+            const makeCreature = (i) => {
+                const color = palette[i % palette.length];
+                const mat = new BABYLON.StandardMaterial("mat" + i, scene);
+                mat.emissiveColor = color;
+                const white = new BABYLON.StandardMaterial("w" + i, scene);
+                white.emissiveColor = BABYLON.Color3.White();
+                const black = new BABYLON.StandardMaterial("b" + i, scene);
+                black.emissiveColor = BABYLON.Color3.Black();
 
-            const cubeSouth = BABYLON.MeshBuilder.CreateBox("Sud", { size: cubeSize }, scene);
-            cubeSouth.position = new BABYLON.Vector3(0, 0, -distance);
-            cubeSouth.material = new BABYLON.StandardMaterial("matS", scene);
-            cubeSouth.material.emissiveColor = BABYLON.Color3.Blue();
+                // Corps
+                const body = BABYLON.MeshBuilder.CreateSphere("creature" + i, { diameter: 1.6 }, scene);
+                body.material = mat;
+                // Yeux
+                for (const side of [-1, 1]) {
+                    const eye = BABYLON.MeshBuilder.CreateSphere("eye", { diameter: 0.45 }, scene);
+                    eye.material = white; eye.parent = body;
+                    eye.position = new BABYLON.Vector3(0.3 * side, 0.2, 0.65);
+                    const pupil = BABYLON.MeshBuilder.CreateSphere("pupil", { diameter: 0.2 }, scene);
+                    pupil.material = black; pupil.parent = body;
+                    pupil.position = new BABYLON.Vector3(0.3 * side, 0.2, 0.84);
+                    // Cornes
+                    const horn = BABYLON.MeshBuilder.CreateCylinder("horn", { diameterTop: 0, diameterBottom: 0.35, height: 0.6 }, scene);
+                    horn.material = mat; horn.parent = body;
+                    horn.position = new BABYLON.Vector3(0.4 * side, 0.95, 0);
+                    horn.rotation.z = -0.3 * side;
+                }
+                body.metadata = { creature: true, caught: false, phase: Math.random() * 6.28, baseY: 0 };
+                return body;
+            };
 
-            const cubeWest = BABYLON.MeshBuilder.CreateBox("Ouest", { size: cubeSize }, scene);
-            cubeWest.position = new BABYLON.Vector3(-distance, 0, 0);
-            cubeWest.material = new BABYLON.StandardMaterial("matW", scene);
-            cubeWest.material.emissiveColor = BABYLON.Color3.Yellow();
+            // Place la créature à un cap (angle) et une distance aléatoires
+            const placeCreature = (c, i) => {
+                const bearing = Math.random() * 2 * Math.PI;       // direction autour de vous
+                const dist = 8 + Math.random() * 8;                // 8 à 16 m
+                c.position = new BABYLON.Vector3(Math.sin(bearing) * dist, -0.5 + Math.random() * 2.5, Math.cos(bearing) * dist);
+                c.metadata.baseY = c.position.y;
+            };
+
+            const spawnAll = () => {
+                creatures.forEach(c => c.dispose());
+                creatures.length = 0;
+                for (let i = 0; i < TOTAL; i++) {
+                    const c = makeCreature(i);
+                    placeCreature(c, i);
+                    creatures.push(c);
+                }
+                score = 0;
+            };
+            spawnAll();
+
+            // Animation d'attente : les créatures flottent et tournent
+            scene.onBeforeRenderObservable.add(() => {
+                const t = performance.now() / 1000;
+                creatures.forEach(c => {
+                    if (c.metadata.caught) return;
+                    c.position.y = c.metadata.baseY + Math.sin(t * 2 + c.metadata.phase) * 0.3;
+                    c.rotation.y = t + c.metadata.phase;
+                });
+            });
+
+            // Capture : toucher une créature
+            scene.onPointerDown = () => {
+                const pick = scene.pick(scene.pointerX, scene.pointerY);
+                let m = pick.hit ? pick.pickedMesh : null;
+                while (m && !(m.metadata && m.metadata.creature)) m = m.parent;
+                if (!m || m.metadata.caught) { flash("Raté ! Cherchez autour de vous"); return; }
+
+                m.metadata.caught = true;
+                score++;
+                flash("Capturé !");
+                // Animation : tourne vite et rétrécit, puis disparaît
+                let t = 0;
+                const obs = scene.onBeforeRenderObservable.add(() => {
+                    t += engine.getDeltaTime() / 1000;
+                    m.rotation.y += 0.4;
+                    m.scaling.scaleInPlace(0.92);
+                    m.position.y += 0.05;
+                    if (t > 0.6) {
+                        scene.onBeforeRenderObservable.remove(obs);
+                        m.dispose();
+                        if (score >= TOTAL) {
+                            flash("Bravo, tout est capturé ! Nouvelle partie...", 3000);
+                            setTimeout(spawnAll, 3000);
+                        }
+                    }
+                });
+            };
 
             // Sur iPhone, caméra + boussole doivent être lancées depuis un clic
             document.getElementById('startBtn').addEventListener('click', async () => {
@@ -105,9 +181,26 @@
                     const compensatedAlpha = alpha - screenAngle;
 
                     targetAngleY = -compensatedAlpha;
-                    infoDiv.textContent = `Cap: ${(compensatedAlpha % 360).toFixed(1)}°`;
                 }
             }, true);
+        };
+
+        // Affichage : score + indice vers la créature la plus proche
+        const updateHud = () => {
+            if (performance.now() < flashUntil) { infoDiv.textContent = flashText; return; }
+            const heading = ((targetAngleY % 360) + 360) % 360;      // cap en degrés (0 = Nord)
+            let best = null, bestD = Infinity;
+            creatures.forEach(c => {
+                if (c.metadata.caught) return;
+                const d = Math.hypot(c.position.x, c.position.z);
+                if (d < bestD) { bestD = d; best = c; }
+            });
+            if (!best) { infoDiv.textContent = `Capturés ${score}/${TOTAL}`; return; }
+            const bearing = (Math.atan2(best.position.x, best.position.z) * 180 / Math.PI + 360) % 360;
+            let diff = ((bearing - heading + 540) % 360) - 180;       // -180..180
+            const hint = Math.abs(diff) < 15 ? "Devant vous ! Touchez-la"
+                       : diff > 0 ? "Tournez à droite ➡" : "⬅ Tournez à gauche";
+            infoDiv.textContent = `Capturés ${score}/${TOTAL} | ${hint} (${Math.round(bestD)} m)`;
         };
 
         const scene = createScene();
@@ -123,6 +216,7 @@
             
             scene.activeCamera.rotation.y = BABYLON.Tools.ToRadians(smoothedAngleY);
             
+            updateHud();
             scene.render();
         });
 
