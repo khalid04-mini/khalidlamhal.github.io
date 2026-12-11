@@ -1,0 +1,136 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #000011;
+  color: white;
+  font-family: sans-serif;
+  user-select: none;
+}
+
+#globe {
+  touch-action: none;
+  cursor: grab;
+}
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -15px 0 0 -15px;
+  border: 2px solid #ffdd00;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#crosshair::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 4px;
+  height: 4px;
+  background: #ffdd00;
+  border-radius: 50%;
+}
+
+#panel,
+#help,
+#webcam {
+  position: fixed;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 8px;
+}
+
+#panel {
+  top: 10px;
+  left: 10px;
+  max-width: 320px;
+}
+
+#panel h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+#panel p {
+  margin: 6px 0;
+}
+
+#question {
+  font-size: 20px;
+}
+
+#position {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+button {
+  padding: 6px 14px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#help {
+  left: 10px;
+  bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#webcam {
+  right: 10px;
+  bottom: 10px;
+  width: 240px;
+  text-align: center;
+}
+
+#preview {
+  position: relative;
+  display: none;
+  transform: scaleX(-1); /* effet miroir */
+}
+
+#preview video,
+#preview canvas {
+  display: block;
+  width: 100%;
+  height: auto; /* garde les proportions de la webcam */
+}
+
+#preview canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+
+#gauge {
+  height: 6px;
+  margin: 6px 0;
+  background: #333;
+}
+
+#gauge-fill {
+  width: 0;
+  height: 100%;
+  background: #33dd66;
+}
+
+#hand-status {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  #help {
+    display: none;
+  }
+
+  #webcam {
+    width: 140px;
+  }
+}

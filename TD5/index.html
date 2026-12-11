@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TD5 : GeoGuess avec les mains</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <div id="globe"></div>
+  <div id="crosshair"></div>
+
+  <div id="panel">
+    <h1>GeoGuess avec les mains</h1>
+    <p id="question">Chargement...</p>
+    <p id="result"></p>
+    <p id="score"></p>
+    <button id="action" type="button">Valider</button>
+    <p id="position">Géolocalisation en cours...</p>
+  </div>
+
+  <div id="help">
+    <b>Avec la main</b><br>
+    🤏 Pincer et déplacer : tourner le globe<br>
+    ✌️ Tenir 1 seconde : valider / continuer<br>
+    <b>Sans webcam</b><br>
+    Glisser à la souris, molette pour zoomer, Entrée pour valider
+  </div>
+
+  <div id="webcam">
+    <div id="preview">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div id="gauge"><div id="gauge-fill"></div></div>
+    <button id="start-camera" type="button">Activer la webcam</button>
+    <p id="hand-status">Webcam éteinte</p>
+  </div>
+
+  <script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./script.js"></script>
+</body>
+
+</html>
